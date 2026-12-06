@@ -1,0 +1,25 @@
+name: upstream-baseline
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  desktop-baseline:
+    # Desktop Linux x86-64 baseline of the pinned upstream. NOT evidence of Android compatibility.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - name: Pin matches submodule
+        run: |
+          pinned=$(grep '^commit=' UPSTREAM-PIN | cut -d= -f2)
+          actual=$(git -C upstream/hachi rev-parse HEAD)
+          test "$pinned" = "$actual" || { echo "pin mismatch: $pinned vs $actual"; exit 1; }
+      - uses: astral-sh/setup-uv@v5
+      - name: Run upstream tests
+        working-directory: upstream/hachi
+        run: |
+          uv sync --extra dev
+          uv run pytest -q -n 4 -p no:cacheprovider
+  shell-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n scripts/android-spike.sh

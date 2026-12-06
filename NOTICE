@@ -1,0 +1,10 @@
+Hachi-For-Android
+Unofficial Android port of Hachi (https://github.com/OpenGigantic/hachi).
+
+This project is NOT affiliated with or endorsed by Open Gigantic.
+Hachi is Copyright 2026 Open Gigantic and is licensed under the Apache License 2.0.
+The upstream source is included unmodified as a git submodule at upstream/hachi
+(see UPSTREAM-PIN); its LICENSE and NOTICE apply to that code. The ObjectGraph (.og)
+specification and paper are CC BY 4.0 (see upstream NOTICE).
+Port-specific code in this repository is also licensed under Apache-2.0 (see LICENSE).
+"Hachi" and its logo are trademarks of their owner; see upstream TRADEMARK.md.

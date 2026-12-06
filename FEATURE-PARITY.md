@@ -1,0 +1,43 @@
+# FEATURE-PARITY.md
+
+Statuses: NOT STARTED · IN PROGRESS · IMPLEMENTED · VERIFIED ON ANDROID · BLOCKED
+Rule: nothing is VERIFIED ON ANDROID without a recorded test on real ARM64 hardware.
+Upstream commit: `6a15255f`. Desktop baseline: 4636 pass / 37 fail (DNS, sandbox) / 35 skip.
+
+| # | Feature | Upstream impl | Android impl | Status | Tests | Limitations / notes |
+|---|---|---|---|---|---|---|
+| 1 | Agent loop, budgets, iteration limits | `core/agent`, `core/runtime` | TBD (reuse) | NOT STARTED | — | |
+| 2 | Planning / multi-step | `core/agent`, workflow tools | TBD | NOT STARTED | — | |
+| 3 | Tool registry | `core/agent.ToolRegistry`, `tools/registration.py` | TBD | NOT STARTED | — | Android tools must register here |
+| 4 | Built-in tools (browser, config, delegation, files, google, memory, messaging, notifications, og, os, presentation, rest, sandbox, schedule, search, vision, voice, workflow, MCP) | `tools/` | TBD | NOT STARTED | — | Per-tool rows to be added after tool-name inventory |
+| 5 | `.og` engine (parse/lint/serialize/assertions) | `og_engine/` | TBD (pure Python) | NOT STARTED | — | Low risk |
+| 6 | Bundled skills (35) + 5 packs | `default_skills/`, `packs/` | TBD | NOT STARTED | — | Test each |
+| 7 | Skill install/remove/update/validate/versions | `core/skills`, `cli` | TBD | NOT STARTED | — | |
+| 8 | Sub-agents / delegation | `tools/delegation_tools.py` | TBD | NOT STARTED | — | |
+| 9 | Persistent memory (SQLite + .og files) | `core/memory` | TBD | NOT STARTED | — | |
+| 10 | Vector search (sqlite-vec + ONNX) | `_vectors.py`, `_embeddings.py` | TBD | NOT STARTED | — | HIGH RISK; fallback fts5_only is upstream-supported |
+| 11 | Knowledge graph | `_graph.py`, `_graph_recall.py` | TBD | NOT STARTED | — | Verify it is still wired upstream |
+| 12 | ChromaDB | **removed upstream (ADR-0010)** | n/a | n/a | — | Not ported; upstream decision |
+| 13 | Provider abstraction (Anthropic, OpenAI-compat) | `core/providers` | TBD | NOT STARTED | — | |
+| 14 | DeepSeek configured provider | OpenAI-compat preset | TBD | NOT STARTED | — | Identifier unconfirmed; see ANDROID-ARCHITECTURE §5 |
+| 15 | Streaming + tool calling | `core/llm`, `test_streaming` | TBD | NOT STARTED | — | |
+| 16 | REST API + SSE gateway | `gateway/` | TBD | NOT STARTED | — | |
+| 17 | Web UI | `frontend/` | TBD (WebView or native) | NOT STARTED | — | |
+| 18 | Voice (STT/TTS) | `tools/voice_tools`, `core/devices/_voice` | TBD | NOT STARTED | — | |
+| 19 | Vision | `tools/vision_tools` | TBD | NOT STARTED | — | |
+| 20 | Browser automation | `tools/browser_tools`, playwright | TBD | NOT STARTED | — | HIGH RISK |
+| 21 | Permission gate / approvals | `core/security/_permissions`, `_approvals` | TBD | NOT STARTED | — | |
+| 22 | Credential vault / secret store | `_credential_vault`, `_secret_store` (keyring) | Keystore adapter | NOT STARTED | — | |
+| 23 | Net guard / SSRF | `_net_guard.py` | TBD | NOT STARTED | — | |
+| 24 | Secret scanner, untrusted-content, memory guard | `core/security` | TBD | NOT STARTED | — | |
+| 25 | Python sandbox tool | `_sandbox.py`, `sandbox_tools.py` | TBD | NOT STARTED | — | Upstream: not a true sandbox |
+| 26 | Terminal/shell tools | `tools/os_tools.py` | Termux/own-process adapter | NOT STARTED | — | |
+| 27 | Scheduler / job queue / durable runs | `jobs/`, ADR-0004 | WorkManager bridge? | NOT STARTED | — | Doze/battery limits |
+| 28 | Messaging channels (Telegram, Discord, Slack, WhatsApp) | `channels/` | TBD | NOT STARTED | — | |
+| 29 | Integrations (Google, Notion, Slack, OAuth) | `integrations/` | TBD | NOT STARTED | — | OAuth redirect on Android |
+| 30 | MCP client | `core/mcp` | TBD | NOT STARTED | — | stdio MCP servers need process spawn |
+| 31 | Observability / logging / audit | `core/obs` | TBD | NOT STARTED | — | |
+| 32 | CLI | `cli/` | Termux mode | NOT STARTED | — | |
+| 33 | TUI cockpit | `tui/` | Termux mode only | NOT STARTED | — | |
+| 34 | Backup/restore, sessions, evals | `core/memory/_backup`, `core/eval` | TBD | NOT STARTED | — | |
+| 35 | Upstream test suite (358 files) | `tests/` | — | NOT STARTED | Desktop: 4636/37/35 | Android run pending |

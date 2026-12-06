@@ -1,0 +1,11 @@
+*.keystore
+*.jks
+local.properties
+.env
+*.key
+spike-report.json
+spike.log
+build/
+.gradle/
+.venv/
+__pycache__/

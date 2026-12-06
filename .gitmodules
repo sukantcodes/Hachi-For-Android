@@ -1,0 +1,3 @@
+[submodule "upstream/hachi"]
+	path = upstream/hachi
+	url = https://github.com/OpenGigantic/hachi
