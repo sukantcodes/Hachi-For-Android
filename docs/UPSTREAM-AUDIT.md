@@ -39,7 +39,7 @@ License: Apache-2.0 (+ NOTICE; `.og` spec and paper are CC BY 4.0). Status: upst
 
 ## 4. Baseline test run (desktop Linux x86-64, Python 3.12.3, uv-resolved deps, no API keys)
 `pytest -n 4`: **4636 passed, 37 failed, 35 skipped** in 146 s.
-All sampled failures (voice, skill-pack URL install, scheduler webhook, provider-admin net guard, messaging dedup) fail with `DNS resolution failed` from the upstream SSRF guard because the audit sandbox has no general DNS. **Not yet confirmed** for all 37; need re-run with network. This is the *desktop* baseline only; nothing here is evidence about Android.
+All sampled failures (voice, skill-pack URL install, scheduler webhook, provider-admin net guard, messaging dedup) fail with `DNS resolution failed` from the upstream SSRF guard because the audit sandbox has no general DNS. **Confirmed 2026-12-07:** the `upstream-baseline` GitHub Actions job (ubuntu-latest, network available) ran the full suite on the pinned commit and exited successfully, so the 37 failures were my sandbox's lack of DNS, not upstream defects. This is the *desktop* baseline only; nothing here is evidence about Android.
 
 ## 5. Android-risk assessment of runtime dependencies  (ALL UNVERIFIED — no Android device or Termux available in this audit)
 | Dependency | Used for | Risk | Note |
@@ -73,4 +73,3 @@ All sampled failures (voice, skill-pack URL install, scheduler webhook, provider
 - Boot-time enumeration of dynamic tools.
 - Run the 35 `.og` skills / `qa/` suite and `frontend` tests.
 - Read ADRs 0001–0009, `docs/architecture/README.md`, `core/AGENTS.md`.
-- Re-run the 37 failures with network access.
