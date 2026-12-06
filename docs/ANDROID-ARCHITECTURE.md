@@ -10,6 +10,11 @@
 | D5 | **v1 scope** = agent loop/budgets, core tools (os, files, memory, og/skills, delegation, schedule, notifications, search, vision, basic voice), 35 skills, SQLite memory, gateway+SSE, upstream web UI in WebView, full security layer, Kotlin UI. **v1.1** = messaging channels, Google/Notion/Slack OAuth integrations, browser automation, presentation tool, TUI. | Deferral is scheduling, not removal; every deferred item stays in FEATURE-PARITY as NOT STARTED. |
 | D6 | Vector search: try sqlite-vec in Termux's SQLite; if it fails, ship `fts5_only` labeled reduced parity. | Never silently fall back to in-memory. |
 
+**Security notes from implementation (open items, not solved):**
+- Any app on the device can connect to loopback ports; the bridge therefore requires a per-launch random bearer token, compared in constant time.
+- The bridge token travels to Termux as a command-line argument, which the launcher blanks in `/proc/self/cmdline` immediately. This narrows, not eliminates, exposure to same-uid processes (including agent-run shell commands). TODO: block `/proc/*/cmdline` and `/proc/*/environ` reads in the shell-tool permission policy; evaluate a stdin/file handoff if Termux supports it.
+- If the bridge is unreachable the secret store reports `unavailable` and writes fail unless `HACHI_SECRET_PASSPHRASE` is set (upstream's encrypted-file fallback); secrets are never silently stored in plaintext.
+
 **Device matrix** (as reported): Oppo K10 and Redmi Pad SE, Android 13 and Android 16 (which device runs which version to be recorded when testing begins). Known platform factors to verify on-device, not assume: Termux must come from F-Droid or GitHub (not Play Store); `allow-external-apps=true` is required for RUN_COMMAND; Android 12+ may kill Termux child processes in the background ("phantom process killer") and ColorOS/HyperOS add their own battery limits; Android 13+ needs the POST_NOTIFICATIONS runtime permission. The app will detect and explain these states instead of silently working around them.
 
 ---

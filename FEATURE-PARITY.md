@@ -27,12 +27,14 @@ Upstream commit: `6a15255f`. Desktop baseline: 4636 pass / 37 fail (DNS, sandbox
 | 19 | Vision | `tools/vision_tools` | TBD | NOT STARTED | — | |
 | 20 | Browser automation | `tools/browser_tools`, playwright | TBD | NOT STARTED | — | HIGH RISK |
 | 21 | Permission gate / approvals | `core/security/_permissions`, `_approvals` | TBD | NOT STARTED | — | |
-| 22 | Credential vault / secret store | `_credential_vault`, `_secret_store` (keyring) | Keystore adapter | NOT STARTED | — | |
+| 22 | Credential vault / secret store | `_credential_vault`, `_secret_store` (keyring) | `port/hachi_android` keyring backend -> loopback bridge -> app `EncryptedSecretStore` (AES-256-GCM, Android Keystore key, AAD-bound entries) | IMPLEMENTED | Python: 12 tests vs real upstream `KeyringSecretStore` (chunking, fail-closed when bridge down, canary-not-on-disk). Kotlin: JVM tests for vault + shared bridge contract over real HTTP. CI green. | **Not verified on Android.** JVM tests use a plain AES key, so the real Keystore path is unexercised. Needs device test. |
 | 23 | Net guard / SSRF | `_net_guard.py` | TBD | NOT STARTED | — | |
 | 24 | Secret scanner, untrusted-content, memory guard | `core/security` | TBD | NOT STARTED | — | |
 | 25 | Python sandbox tool | `_sandbox.py`, `sandbox_tools.py` | TBD | NOT STARTED | — | Upstream: not a true sandbox |
 | 26 | Terminal/shell tools | `tools/os_tools.py` | Termux/own-process adapter | NOT STARTED | — | |
 | 27 | Scheduler / job queue / durable runs | `jobs/`, ADR-0004 | WorkManager bridge? | NOT STARTED | — | Doze/battery limits |
+| 36 | Engine lifecycle (start/stop/health/orphan prevention) | `hachi gateway`, `/health` | Foreground `EngineService` + Termux RUN_COMMAND launch + health monitor; engine watchdog exits when bridge is gone | IMPLEMENTED | Watchdog: desktop test. Service/launch: compiles in CI; health client JVM-tested. | **Not verified on Android.** No auto-restart/backoff yet. Termux intent extras follow Termux docs from memory; unconfirmed on device. |
+| 37 | Launch-secret hygiene | n/a (port-specific) | Bridge token passed as argv then scrubbed in `/proc/self/cmdline` | IMPLEMENTED | Desktop Linux test shows token visible before / absent after scrub. | Best effort; same-uid processes can still read `/proc/<pid>/environ` (gateway token is in env, an upstream requirement). Needs shell-tool hardening, see ARCHITECTURE §0 notes. |
 | 28 | Messaging channels (Telegram, Discord, Slack, WhatsApp) | `channels/` | TBD | NOT STARTED | — | |
 | 29 | Integrations (Google, Notion, Slack, OAuth) | `integrations/` | TBD | NOT STARTED | — | OAuth redirect on Android |
 | 30 | MCP client | `core/mcp` | TBD | NOT STARTED | — | stdio MCP servers need process spawn |

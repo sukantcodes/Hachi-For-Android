@@ -7,7 +7,10 @@ Done: clone, structure inventory, desktop baseline (4636/37/35), dependency risk
 Remaining: tool-by-tool + route inventory; run frontend/qa tests; re-run 37 DNS failures with network; read ADRs; fix this doc set after review.
 Exit: user approves audit and the open decisions below.
 
-## Stage 2 — Runtime foundation (blocked on hardware)
+## Stage 2 — Runtime foundation (code done off-device; device verification pending)
+Done (CI-tested, not on device): Keystore bridge + keyring backend, launcher, watchdog, foreground service, Termux launch, health monitor, debug APK.
+Pending: dependency spike results -> Termux install script; first on-device run of the APK + engine.
+Original plan:
 1. Spike on a physical ARM64 device: Termux `pip install` + Chaquopy build of all deps; record per-wheel result.
 2. Run upstream test subset on device.
 3. Pick runtime (A/B/C) and write ADR.
