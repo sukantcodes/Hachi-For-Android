@@ -1,4 +1,4 @@
-import os, subprocess, sys, textwrap
+import json, os, subprocess, sys, textwrap, threading, urllib.request, urllib.error
 from pathlib import Path
 
 import keyring, pytest
@@ -130,3 +130,36 @@ def test_launcher_rejects_bad_token_and_public_host(bridge):
     assert launcher.main(["--bridge-url", bridge.url, "--bridge-token", "bad"], run_gateway=lambda *a: None, scrub=lambda: True) == 3
     assert launcher.main(["--bridge-url", bridge.url, "--bridge-token", bridge.token, "--host", "0.0.0.0"],
                          run_gateway=lambda *a: None, scrub=lambda: True) == 2
+
+
+def test_watchdog_fires_when_bridge_dies():
+    with FakeBridge() as b:
+        c = BridgeClient(b.url, b.token, timeout=0.5)
+        fired = threading.Event()
+        t = launcher.start_watchdog(c, on_dead=fired.set, interval=0.05, max_failures=3)
+        assert not fired.wait(0.4), "must not fire while bridge is healthy"
+    assert fired.wait(5), "must fire after bridge disappears"
+    t.join(2)
+
+
+CONTRACT = json.loads((Path(__file__).parents[2] / "contract" / "bridge_v1.json").read_text())
+
+
+def test_fake_bridge_matches_shared_contract():
+    """The same fixture is executed by the Kotlin suite against the real handler."""
+    st = CONTRACT["setup"]
+    with FakeBridge(token=st["bridge_token"], gateway_token=st["gateway_token"], port=st["gateway_port"]) as b:
+        for case in CONTRACT["cases"]:
+            req = urllib.request.Request(b.url + case["path"], method=case["method"],
+                                         data=None if case["body"] is None else case["body"].encode())
+            if case["auth"]:
+                req.add_header("Authorization", f"Bearer {st['bridge_token']}")
+            if case["body"] is not None:
+                req.add_header("Content-Type", "application/json")
+            try:
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    status, body = r.status, r.read()
+            except urllib.error.HTTPError as e:
+                status, body = e.code, e.read()
+            assert status == case["status"], case["name"]
+            assert json.loads(body) == case["json"], case["name"]

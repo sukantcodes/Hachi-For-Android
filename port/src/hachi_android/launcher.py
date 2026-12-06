@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import argparse
 import os
+import signal
 import sys
+import threading
 from collections.abc import Callable
 
 import keyring
@@ -21,6 +23,35 @@ def _run_upstream_gateway(host: str, port: int) -> None:
     from hachi.cli.main import app  # imported late: needs the keyring backend installed first
 
     app(["gateway", "--host", host, "--port", str(port)], standalone_mode=False)
+
+
+def _terminate_self() -> None:
+    os.kill(os.getpid(), signal.SIGTERM)  # graceful: lets uvicorn shut down
+
+
+def start_watchdog(
+    client: BridgeClient,
+    on_dead: Callable[[], None] = _terminate_self,
+    interval: float = 10.0,
+    max_failures: int = 3,
+) -> threading.Thread:
+    """Exit the engine when the app's bridge disappears (app stopped/killed), so no orphan gateway keeps running."""
+
+    def loop() -> None:
+        failures = 0
+        while True:
+            try:
+                failures = 0 if client.ping() else failures + 1
+            except BridgeError:
+                failures += 1
+            if failures >= max_failures:
+                on_dead()
+                return
+            threading.Event().wait(interval)
+
+    t = threading.Thread(target=loop, name="bridge-watchdog", daemon=True)
+    t.start()
+    return t
 
 
 def main(
@@ -50,6 +81,7 @@ def main(
 
     keyring.set_keyring(AndroidBridgeKeyring(client))
     os.environ["HACHI_GATEWAY_API_TOKEN"] = launch["gateway_token"]
+    start_watchdog(client)
     run_gateway(args.host, args.port or int(launch.get("gateway_port", 8787)))
     return 0
 

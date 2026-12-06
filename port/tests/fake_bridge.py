@@ -26,16 +26,21 @@ class FakeBridge:
                 if not self._auth(): return
                 if self.path == "/v1/ping": self._send(200, {"ok": True})
                 elif self.path == "/v1/launch": self._send(200, {"v": 1, "gateway_token": outer.gateway_token, "gateway_port": outer.gw_port})
-                else: self._send(404, {})
+                else: self._send(404, {"error": "not found"})
 
             def do_POST(self):
                 if not self._auth(): return
-                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                k = (body.get("service"), body.get("username"))
+                if not self.path.startswith("/v1/secrets/"): self._send(404, {"error": "not found"}); return
+                try:
+                    body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                    k = (body["service"], body["username"])
+                    if self.path == "/v1/secrets/set": value = body["value"]
+                except (ValueError, KeyError, TypeError):
+                    self._send(400, {"error": "bad request"}); return
                 if self.path == "/v1/secrets/get": self._send(200, {"value": outer.store.get(k)})
-                elif self.path == "/v1/secrets/set": outer.store[k] = body["value"]; self._send(200, {"ok": True})
+                elif self.path == "/v1/secrets/set": outer.store[k] = value; self._send(200, {"ok": True})
                 elif self.path == "/v1/secrets/delete": self._send(200, {"deleted": outer.store.pop(k, None) is not None})
-                else: self._send(404, {})
+                else: self._send(404, {"error": "not found"})
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), H)
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"

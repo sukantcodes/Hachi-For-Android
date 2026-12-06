@@ -35,3 +35,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash -n scripts/android-spike.sh && bash -n scripts/hachi-android
+  android-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.9 }
+      - name: JVM unit tests (vault, bridge contract, gateway client)
+        working-directory: android
+        run: gradle --no-daemon :app:testDebugUnitTest
+      - name: Build debug APK
+        working-directory: android
+        run: gradle --no-daemon :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hachi-android-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk

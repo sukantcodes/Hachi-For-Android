@@ -1,0 +1,18 @@
+{
+  "comment": "Bridge protocol v1 contract. Run by BOTH the Python suite (against the test fake) and the Kotlin suite (against the real handler) so the two cannot drift.",
+  "setup": {"bridge_token": "bridge-tok", "gateway_token": "gw-tok", "gateway_port": 8787},
+  "cases": [
+    {"name": "ping ok",            "method": "GET",  "path": "/v1/ping",           "auth": true,  "body": null, "status": 200, "json": {"ok": true}},
+    {"name": "ping no auth",       "method": "GET",  "path": "/v1/ping",           "auth": false, "body": null, "status": 401, "json": {"error": "unauthorized"}},
+    {"name": "launch",             "method": "GET",  "path": "/v1/launch",         "auth": true,  "body": null, "status": 200, "json": {"v": 1, "gateway_token": "gw-tok", "gateway_port": 8787}},
+    {"name": "get missing",        "method": "POST", "path": "/v1/secrets/get",    "auth": true,  "body": "{\"service\":\"hachi\",\"username\":\"k\"}", "status": 200, "json": {"value": null}},
+    {"name": "set",                "method": "POST", "path": "/v1/secrets/set",    "auth": true,  "body": "{\"service\":\"hachi\",\"username\":\"k\",\"value\":\"v\"}", "status": 200, "json": {"ok": true}},
+    {"name": "get present",        "method": "POST", "path": "/v1/secrets/get",    "auth": true,  "body": "{\"service\":\"hachi\",\"username\":\"k\"}", "status": 200, "json": {"value": "v"}},
+    {"name": "set needs auth",     "method": "POST", "path": "/v1/secrets/set",    "auth": false, "body": "{\"service\":\"hachi\",\"username\":\"k\",\"value\":\"x\"}", "status": 401, "json": {"error": "unauthorized"}},
+    {"name": "delete present",     "method": "POST", "path": "/v1/secrets/delete", "auth": true,  "body": "{\"service\":\"hachi\",\"username\":\"k\"}", "status": 200, "json": {"deleted": true}},
+    {"name": "delete again",       "method": "POST", "path": "/v1/secrets/delete", "auth": true,  "body": "{\"service\":\"hachi\",\"username\":\"k\"}", "status": 200, "json": {"deleted": false}},
+    {"name": "unknown path",       "method": "GET",  "path": "/v1/nope",           "auth": true,  "body": null, "status": 404, "json": {"error": "not found"}},
+    {"name": "malformed json",     "method": "POST", "path": "/v1/secrets/get",    "auth": true,  "body": "{not json", "status": 400, "json": {"error": "bad request"}},
+    {"name": "missing fields",     "method": "POST", "path": "/v1/secrets/set",    "auth": true,  "body": "{\"service\":\"hachi\"}", "status": 400, "json": {"error": "bad request"}}
+  ]
+}
