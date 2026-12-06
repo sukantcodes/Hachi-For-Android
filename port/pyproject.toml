@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hachi-android-port"
+version = "0.0.1"
+description = "Android adapters for Hachi (unofficial port): Keystore-bridge secret backend and launcher"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = ["keyring>=25.5.0"]
+
+[project.scripts]
+hachi-android = "hachi_android.launcher:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hachi_android"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -18,8 +18,20 @@ jobs:
         run: |
           uv sync --extra dev
           uv run pytest -q -n 4 -p no:cacheprovider
+  port-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - uses: astral-sh/setup-uv@v5
+      - name: Port adapters against the real pinned upstream
+        working-directory: upstream/hachi
+        run: |
+          uv sync --extra dev
+          uv pip install --no-deps -e ../../port
+          uv run python -m pytest -q -p no:cacheprovider --rootdir ../../port -c ../../port/pyproject.toml ../../port/tests
   shell-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: bash -n scripts/android-spike.sh
+      - run: bash -n scripts/android-spike.sh && bash -n scripts/hachi-android

@@ -1,0 +1,58 @@
+"""`hachi-android`: start the unmodified upstream gateway with Android-bridge secrets.
+
+The Android app starts this via Termux RUN_COMMAND, passing the bridge URL and a one-time bridge token.
+Flow: scrub argv -> fetch launch info (gateway token) -> install bridge keyring -> run `hachi gateway`.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from collections.abc import Callable
+
+import keyring
+
+from hachi_android.argv_scrub import scrub_argv
+from hachi_android.bridge_client import BridgeClient, BridgeError
+from hachi_android.keyring_backend import AndroidBridgeKeyring
+
+
+def _run_upstream_gateway(host: str, port: int) -> None:
+    from hachi.cli.main import app  # imported late: needs the keyring backend installed first
+
+    app(["gateway", "--host", host, "--port", str(port)], standalone_mode=False)
+
+
+def main(
+    argv: list[str] | None = None,
+    run_gateway: Callable[[str, int], None] = _run_upstream_gateway,
+    scrub: Callable[[], bool] = scrub_argv,
+) -> int:
+    p = argparse.ArgumentParser(prog="hachi-android")
+    p.add_argument("--bridge-url", required=True)
+    p.add_argument("--bridge-token", required=True)
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=None, help="default: gateway_port from the app")
+    args = p.parse_args(argv)
+
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        print("refusing non-loopback gateway host on Android", file=sys.stderr)
+        return 2
+
+    token = args.bridge_token
+    scrub()  # token is now only in this process's memory
+    try:
+        client = BridgeClient(args.bridge_url, token)
+        launch = client.launch()
+    except BridgeError as exc:
+        print(f"bridge error: {exc}", file=sys.stderr)
+        return 3
+
+    keyring.set_keyring(AndroidBridgeKeyring(client))
+    os.environ["HACHI_GATEWAY_API_TOKEN"] = launch["gateway_token"]
+    run_gateway(args.host, args.port or int(launch.get("gateway_port", 8787)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

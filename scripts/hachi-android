@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Wrapper the Android app invokes through Termux RUN_COMMAND. Activates the port venv and execs the launcher.
+set -eu
+ROOT="${HACHI_ANDROID_ROOT:-$HOME/Hachi-For-Android}"
+. "${HACHI_ANDROID_VENV:-$HOME/hachi-venv}/bin/activate"
+exec python -m hachi_android.launcher "$@"
