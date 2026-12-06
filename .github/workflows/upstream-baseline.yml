@@ -47,10 +47,10 @@ jobs:
         with: { gradle-version: 8.9 }
       - name: JVM unit tests (vault, bridge contract, gateway client)
         working-directory: android
-        run: gradle --no-daemon :app:testDebugUnitTest
+        run: ../scripts/ci-gradle.sh :app:testDebugUnitTest
       - name: Build debug APK
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
+        run: ../scripts/ci-gradle.sh :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: hachi-android-debug-apk
