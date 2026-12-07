@@ -31,9 +31,11 @@ AC=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/capabilities
 AC2=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer smoke-gateway-token" "http://127.0.0.1:$PORT/capabilities"); res "protected route with token" "HTTP $AC2 (expect 200)"
 
 if tr '\0' ' ' < "/proc/$EPID/cmdline" | grep -q "$TOKEN"; then res "bridge token hidden from cmdline" "FAIL (visible)"; else res "bridge token hidden from cmdline" "ok"; fi
-if grep -q "127.0.0.1" <(ss -ltn 2>/dev/null || netstat -ltn 2>/dev/null); then
-  if (ss -ltn 2>/dev/null || netstat -ltn 2>/dev/null) | grep ":$PORT " | grep -qE "0\.0\.0\.0|\*:|:::"; then res "gateway bound to loopback only" "FAIL (wider bind)"; else res "gateway bound to loopback only" ok; fi
-else res "gateway bound to loopback only" "unchecked (no ss/netstat)"; fi
+# Loopback-only bind: inspect the LOCAL address column ($4) of ss/netstat (the peer column always shows 0.0.0.0:*).
+LADDR="$( (ss -ltn 2>/dev/null || netstat -ltn 2>/dev/null) | awk -v p=":$PORT\$" '$4 ~ p {print $4}' )"
+if [ -z "$LADDR" ]; then res "gateway bound to loopback only" "unchecked (no ss/netstat access)"
+elif printf '%s\n' "$LADDR" | grep -qvE '^(127\.0\.0\.1|\[::1\]|::1):'; then res "gateway bound to loopback only" "FAIL (listening on: $(echo $LADDR))"
+else res "gateway bound to loopback only" "ok ($(echo $LADDR))"; fi
 
 kill "$BPID" 2>/dev/null; wait "$BPID" 2>/dev/null; T0=$(date +%s)
 for i in $(seq 1 120); do kill -0 "$EPID" 2>/dev/null || { res "engine exits after bridge dies" "ok after $(( $(date +%s)-T0 ))s"; DONE=1; break; }; sleep 1; done
