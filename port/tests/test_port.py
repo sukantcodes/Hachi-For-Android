@@ -116,6 +116,8 @@ def test_argv_scrub_hides_token_from_cmdline():
 
 def test_launcher_wires_everything(bridge, monkeypatch):
     seen = {}
+    # Provider selection is covered separately; this test isolates bridge wiring.
+    monkeypatch.setattr(launcher, "configure_gemini_default", lambda: None)
     monkeypatch.delenv("HACHI_GATEWAY_API_TOKEN", raising=False)
     scrubbed = []
     rc = launcher.main(["--bridge-url", bridge.url, "--bridge-token", bridge.token],
@@ -124,6 +126,35 @@ def test_launcher_wires_everything(bridge, monkeypatch):
                        scrub=lambda: scrubbed.append(1) or True)
     assert rc == 0 and scrubbed
     assert seen == {"host": "127.0.0.1", "port": 8787, "tok": "gw-tok", "kr": "AndroidBridgeKeyring"}
+
+
+
+def test_configure_gemini_default_uses_android_keyring(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(keyring, "get_password", lambda service, username: (
+        "test-gemini-key" if (service, username) == ("hachi", "GEMINI_API_KEY") else None
+    ))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    config = SimpleNamespace(provider=SimpleNamespace(kind="anthropic"))
+    written = []
+    monkeypatch.setattr(launcher, "load_effective_config", lambda: config)
+    monkeypatch.setattr(launcher, "write_global_config", lambda cfg: written.append(cfg))
+
+    launcher.configure_gemini_default()
+
+    assert os.environ["GEMINI_API_KEY"] == "test-gemini-key"
+    assert config.provider.kind == "gemini"
+    assert config.provider.model == "gemini-2.0-flash"
+    assert config.provider.api_key_ref == "GEMINI_API_KEY"
+    assert config.provider.api_key_env == "GEMINI_API_KEY"
+    assert written == [config]
+
+
+def test_configure_gemini_default_fails_without_key(monkeypatch):
+    monkeypatch.setattr(keyring, "get_password", lambda *_: None)
+    with pytest.raises(RuntimeError, match="Google AI Studio Gemini key"):
+        launcher.configure_gemini_default()
 
 
 def test_launcher_rejects_bad_token_and_public_host(bridge):
