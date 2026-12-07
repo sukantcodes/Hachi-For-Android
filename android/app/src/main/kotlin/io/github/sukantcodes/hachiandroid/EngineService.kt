@@ -98,6 +98,7 @@ class EngineService : Service() {
                 val extra = if (EngineState.termuxReport.isNotEmpty()) " Termux said: ${EngineState.termuxReport}" else " Termux reported nothing (check allow-external-apps and the launcher path)."
                 return fail("Engine did not become healthy in ${START_TIMEOUT_MS / 1000}s.$extra")
             }
+            EngineState.setGatewayToken(gatewayToken)
             EngineState.set(Phase.RUNNING, "Gateway healthy on 127.0.0.1:$GATEWAY_PORT")
 
             var misses = 0
@@ -114,11 +115,13 @@ class EngineService : Service() {
     }
 
     private fun fail(msg: String) {
+        EngineState.setGatewayToken(null)
         EngineState.set(Phase.ERROR, msg)
     }
 
     private fun stopEngine() {
         running = false
+        EngineState.setGatewayToken(null)
         worker?.interrupt()
         server?.stop() // engine's bridge watchdog then exits the gateway within ~30s
         server = null
