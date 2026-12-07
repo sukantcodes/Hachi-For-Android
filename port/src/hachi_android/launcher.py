@@ -14,9 +14,38 @@ from collections.abc import Callable
 
 import keyring
 
+from hachi.core.config import ProviderSettings, load_effective_config, write_global_config
+
 from hachi_android.argv_scrub import scrub_argv
 from hachi_android.bridge_client import BridgeClient, BridgeError
 from hachi_android.keyring_backend import AndroidBridgeKeyring
+
+
+def configure_gemini_default() -> None:
+    """Use the app's encrypted Gemini key and select Hachi's native Gemini provider.
+
+    Preserve any explicitly configured non-Anthropic provider. The app's keyring
+    backend maps Hachi's default service name ("hachi") to Android Keystore storage.
+    """
+    key = keyring.get_password("hachi", "GEMINI_API_KEY")
+    if not key or not key.strip():
+        raise RuntimeError(
+            "Google AI Studio Gemini key is missing from Android secure storage. "
+            "Add it in Hachi for Android → AI provider setup."
+        )
+
+    os.environ["GEMINI_API_KEY"] = key.strip()
+    config = load_effective_config()
+    # A fresh install inherits Hachi's Anthropic default. This Android port has
+    # no Anthropic dependency: switch that untouched default to Gemini.
+    if config.provider.kind == "anthropic" and not os.environ.get("ANTHROPIC_API_KEY"):
+        config.provider = ProviderSettings(
+            kind="gemini",
+            model="gemini-2.0-flash",
+            api_key_ref="GEMINI_API_KEY",
+            api_key_env="GEMINI_API_KEY",
+        )
+        write_global_config(config)
 
 
 def _run_upstream_gateway(host: str, port: int) -> None:
@@ -80,6 +109,11 @@ def main(
         return 3
 
     keyring.set_keyring(AndroidBridgeKeyring(client))
+    try:
+        configure_gemini_default()
+    except Exception as exc:
+        print(f"provider setup error: {exc}", file=sys.stderr)
+        return 4
     os.environ["HACHI_GATEWAY_API_TOKEN"] = launch["gateway_token"]
     start_watchdog(client)
     run_gateway(args.host, args.port or int(launch.get("gateway_port", 8787)))
