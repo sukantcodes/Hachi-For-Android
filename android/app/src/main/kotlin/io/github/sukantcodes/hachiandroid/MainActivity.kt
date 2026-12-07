@@ -8,21 +8,34 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
+import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.util.concurrent.Executors
 
-/** Minimal status/control screen. The real UI is Stage 5; this exists to run and diagnose the engine lifecycle. */
+/** Minimal native controller and first real chat surface; the full UI remains a later stage. */
 class MainActivity : Activity() {
     private lateinit var status: TextView
+    private lateinit var transcript: TextView
+    private lateinit var prompt: EditText
+    private lateinit var sendButton: Button
     private val handler = Handler(Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor()
+    @Volatile private var historyLoading = false
+    @Volatile private var historyLoaded = false
+
     private val refresh = object : Runnable {
         override fun run() {
             render()
             handler.postDelayed(this, 1000)
         }
     }
+
+    private val preferences by lazy { getSharedPreferences("hachi_chat", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,13 +44,48 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
         }
-        status = TextView(this).apply { textSize = 15f }
-        root.addView(TextView(this).apply { text = "Hachi for Android (unofficial port)"; textSize = 20f })
+        status = TextView(this).apply { textSize = 14f }
+        transcript = TextView(this).apply {
+            textSize = 15f
+            setPadding(pad / 2, pad, pad / 2, pad)
+            text = "Start the Hachi engine, then send a message to your agent."
+        }
+        prompt = EditText(this).apply {
+            hint = "Message Hachi…"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            minLines = 2
+            maxLines = 5
+        }
+        sendButton = button("Send") { sendMessage() }.apply { isEnabled = false }
+
+        root.addView(TextView(this).apply {
+            text = "Hachi for Android (unofficial port)"
+            textSize = 20f
+        })
         root.addView(status)
         root.addView(button("Grant permissions") { requestNeededPermissions() })
         root.addView(button("Start engine") { start() })
         root.addView(button("Stop engine") {
             startService(Intent(this, EngineService::class.java).setAction(EngineService.ACTION_STOP))
+        })
+        root.addView(TextView(this).apply {
+            text = "Agent chat"
+            textSize = 18f
+            setPadding(0, pad, 0, pad / 2)
+        })
+        root.addView(transcript, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            (resources.displayMetrics.heightPixels * 0.34f).toInt(),
+        ))
+        root.addView(prompt, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ))
+        root.addView(sendButton)
+        root.addView(button("New conversation") {
+            preferences.edit().remove(KEY_SESSION_ID).apply()
+            historyLoaded = true
+            transcript.text = "New conversation. Send a message to begin."
         })
         setContentView(ScrollView(this).apply { addView(root) })
     }
@@ -50,6 +98,11 @@ class MainActivity : Activity() {
     override fun onPause() {
         handler.removeCallbacks(refresh)
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        io.shutdownNow()
+        super.onDestroy()
     }
 
     private fun button(label: String, onClick: () -> Unit) = Button(this).apply {
@@ -90,9 +143,87 @@ class MainActivity : Activity() {
             sb.appendLine("and restart Termux. Then tap 'Grant permissions'.")
         }
         status.text = sb.toString()
+        sendButton.isEnabled = EngineState.phase == Phase.RUNNING
+        maybeLoadHistory()
+    }
+
+    private fun maybeLoadHistory() {
+        val sessionId = preferences.getString(KEY_SESSION_ID, null) ?: return
+        if (EngineState.phase != Phase.RUNNING || historyLoading || historyLoaded) return
+        val token = EngineState.gatewayToken() ?: return
+        historyLoading = true
+        io.execute {
+            try {
+                val messages = GatewayClient.getMessages(GATEWAY_URL, token, sessionId)
+                handler.post {
+                    transcript.text = messages.joinToString("\n\n") { message ->
+                        val speaker = if (message.role == "user") "You" else "Hachi"
+                        "$speaker:\n${message.content}"
+                    }.ifBlank { "Conversation restored. Send a message to continue." }
+                    historyLoaded = true
+                    historyLoading = false
+                }
+            } catch (e: Exception) {
+                handler.post {
+                    transcript.text = "Could not restore this conversation: ${e.message ?: "gateway error"}\nStart a new conversation if this session no longer exists."
+                    historyLoaded = true
+                    historyLoading = false
+                }
+            }
+        }
+    }
+
+    private fun sendMessage() {
+        val text = prompt.text.toString().trim()
+        if (text.isEmpty() || EngineState.phase != Phase.RUNNING) return
+        val token = EngineState.gatewayToken() ?: run {
+            appendTranscript("System", "Gateway authentication is not ready. Restart the engine.")
+            return
+        }
+        prompt.setText("")
+        sendButton.isEnabled = false
+        appendTranscript("You", text)
+        appendTranscript("Hachi", "Working…")
+        io.execute {
+            try {
+                var sessionId = preferences.getString(KEY_SESSION_ID, null)
+                if (sessionId.isNullOrBlank()) {
+                    sessionId = GatewayClient.createSession(GATEWAY_URL, token)
+                    preferences.edit().putString(KEY_SESSION_ID, sessionId).apply()
+                }
+                val answer = GatewayClient.sendMessage(GATEWAY_URL, token, sessionId, text)
+                handler.post {
+                    replaceWorkingReply(answer.ifBlank { "(Hachi returned an empty response.)" })
+                    historyLoaded = true
+                    sendButton.isEnabled = EngineState.phase == Phase.RUNNING
+                }
+            } catch (e: Exception) {
+                handler.post {
+                    replaceWorkingReply("Request failed: ${e.message ?: e.javaClass.simpleName}")
+                    sendButton.isEnabled = EngineState.phase == Phase.RUNNING
+                }
+            }
+        }
+    }
+
+    private fun appendTranscript(speaker: String, text: String) {
+        val current = transcript.text.toString()
+        transcript.text = if (current.isBlank()) "$speaker:\n$text" else "$current\n\n$speaker:\n$text"
+    }
+
+    private fun replaceWorkingReply(text: String) {
+        val current = transcript.text.toString()
+        val marker = "\n\nHachi:\nWorking…"
+        transcript.text = if (current.endsWith(marker)) {
+            current.removeSuffix(marker) + "\n\nHachi:\n" + text
+        } else {
+            "$current\n\nHachi:\n$text"
+        }
     }
 
     private companion object {
         const val RUN_COMMAND = "com.termux.permission.RUN_COMMAND"
+        const val GATEWAY_URL = "http://127.0.0.1:${EngineService.GATEWAY_PORT}"
+        const val KEY_SESSION_ID = "active_session_id"
     }
 }
