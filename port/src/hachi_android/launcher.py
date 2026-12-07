@@ -21,6 +21,10 @@ from hachi_android.bridge_client import BridgeClient, BridgeError
 from hachi_android.keyring_backend import AndroidBridgeKeyring
 
 
+ANDROID_GEMINI_DEFAULT_MODEL = "gemini-3.8-flash"
+_RETIRED_GEMINI_MODELS = {"gemini-2.0-flash", "gemini-2.0-flash-lite"}
+
+
 def configure_gemini_default() -> None:
     """Use the app's encrypted Gemini key and select Hachi's native Gemini provider.
 
@@ -36,15 +40,25 @@ def configure_gemini_default() -> None:
 
     os.environ["GEMINI_API_KEY"] = key.strip()
     config = load_effective_config()
-    # A fresh install inherits Hachi's Anthropic default. This Android port has
-    # no Anthropic dependency: switch that untouched default to Gemini.
+    # A fresh install inherits Hachi's Anthropic default. This Android port
+    # uses Google AI Studio by default and must not require an Anthropic key.
+    changed = False
     if config.provider.kind == "anthropic" and not os.environ.get("ANTHROPIC_API_KEY"):
         config.provider = ProviderSettings(
             kind="gemini",
-            model="gemini-2.0-flash",
+            model=ANDROID_GEMINI_DEFAULT_MODEL,
             api_key_ref="GEMINI_API_KEY",
             api_key_env="GEMINI_API_KEY",
         )
+        changed = True
+    elif config.provider.kind == "gemini" and config.provider.model in _RETIRED_GEMINI_MODELS:
+        # Migrate the model previously written by early Android builds. Keep
+        # the provider kind and credential reference; only replace retired ID.
+        config.provider.model = ANDROID_GEMINI_DEFAULT_MODEL
+        config.provider.api_key_ref = config.provider.api_key_ref or "GEMINI_API_KEY"
+        config.provider.api_key_env = config.provider.api_key_env or "GEMINI_API_KEY"
+        changed = True
+    if changed:
         write_global_config(config)
 
 
