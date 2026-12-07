@@ -46,7 +46,7 @@ class LauncherAndGatewayTest {
                 session.method == Method.POST && session.uri == "/sessions" -> {
                     val body = HashMap<String, String>()
                     session.parseBody(body)
-                    val request = org.json.JSONObject(body["postData"] ?: "{}")
+                    org.json.JSONObject(body["postData"] ?: "{}") // validate that the JSON body is parseable
                     newFixedLengthResponse(
                         Response.Status.OK,
                         "application/json",
@@ -60,7 +60,7 @@ class LauncherAndGatewayTest {
                     receivedPrompt = org.json.JSONObject(body["postData"] ?: "{}").optString("prompt")
                     newFixedLengthResponse(Response.Status.OK, "application/json", """{"response":"Agent reply"}""")
                 }
-                session.method == Method.GET && session.uri == "/sessions/session-123/messages?limit=200" ->
+                session.method == Method.GET && session.uri == "/sessions/session-123/messages" ->
                     newFixedLengthResponse(
                         Response.Status.OK,
                         "application/json",
