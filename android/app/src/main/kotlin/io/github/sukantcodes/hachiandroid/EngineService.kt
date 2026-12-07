@@ -65,6 +65,9 @@ class EngineService : Service() {
     private fun runEngine() {
         try {
             val store = EncryptedSecretStore(File(filesDir, "secrets.json"), AesGcmCipher { KeystoreKey.get() })
+            if (store.get("hachi", "GEMINI_API_KEY").isNullOrBlank()) {
+                return fail("Google AI Studio Gemini API key is not configured. Add it in AI provider setup, then start the engine again.")
+            }
             val gatewayToken = store.get("hachi-app", "gateway-token")
                 ?: randomToken().also { store.set("hachi-app", "gateway-token", it) }
             val bridgeToken = randomToken()
