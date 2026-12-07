@@ -2,6 +2,7 @@
 from types import SimpleNamespace
 
 import pytest
+import httpx
 
 from hachi_android import resilience_compat as compat
 
@@ -38,12 +39,21 @@ class FlakyStream:
         return SimpleNamespace(content="Hello")
 
 
-def test_httpx_response_status_is_classified_as_transient():
+def test_httpx_status_error_response_code_is_classified_as_transient():
     from hachi.core import resilience
 
+    def status_error(code: int) -> httpx.HTTPStatusError:
+        request = httpx.Request("POST", "https://example.invalid/chat/completions")
+        response = httpx.Response(code, request=request)
+        try:
+            response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            return exc
+        raise AssertionError("Expected HTTPStatusError")
+
     compat.install_resilience_compatibility_patch()
-    assert resilience._is_transient(TransientHttpFailure(503))
-    assert not resilience._is_transient(TransientHttpFailure(404))
+    assert resilience._is_transient(status_error(503))
+    assert not resilience._is_transient(status_error(404))
 
 
 def test_stream_retries_503_before_first_chunk(monkeypatch):
