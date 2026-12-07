@@ -60,7 +60,7 @@ class LauncherAndGatewayTest {
                     receivedPrompt = org.json.JSONObject(body["postData"] ?: "{}").optString("prompt")
                     newFixedLengthResponse(Response.Status.OK, "application/json", """{"response":"Agent reply"}""")
                 }
-                session.method == Method.GET && session.uri == "/sessions/session-123/messages" ->
+                session.method == Method.GET && session.uri.startsWith("/sessions/session-123/messages") ->
                     newFixedLengthResponse(
                         Response.Status.OK,
                         "application/json",
