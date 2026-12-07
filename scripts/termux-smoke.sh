@@ -33,7 +33,28 @@ AC2=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer smoke-gat
 if tr '\0' ' ' < "/proc/$EPID/cmdline" | grep -q "$TOKEN"; then res "bridge token hidden from cmdline" "FAIL (visible)"; else res "bridge token hidden from cmdline" "ok"; fi
 # Loopback-only bind: inspect the LOCAL address column ($4) of ss/netstat (the peer column always shows 0.0.0.0:*).
 LADDR="$( (ss -ltn 2>/dev/null || netstat -ltn 2>/dev/null) | awk -v p=":$PORT\$" '$4 ~ p {print $4}' )"
-if [ -z "$LADDR" ]; then res "gateway bound to loopback only" "unchecked (no ss/netstat access)"
+if [ -z "$LADDR" ]; then
+  # Android denies ss/netstat to apps, so probe instead: connect to the gateway port on this device's outward-facing IP.
+  PROBE="$(python - "$PORT" <<'PY'
+import socket, sys
+port = int(sys.argv[1])
+try:
+    u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); u.connect(("192.0.2.1", 9)); ip = u.getsockname()[0]; u.close()  # no packet is sent
+except OSError:
+    print("noip"); raise SystemExit
+if ip.startswith("127."):
+    print("noip"); raise SystemExit
+try:
+    socket.create_connection((ip, port), timeout=3).close(); print(f"OPEN {ip}")
+except OSError:
+    print(f"closed {ip}")
+PY
+)"
+  case "$PROBE" in
+    closed*) res "gateway bound to loopback only" "ok (refused on ${PROBE#closed })" ;;
+    OPEN*)   res "gateway bound to loopback only" "FAIL (reachable on ${PROBE#OPEN })" ;;
+    *)       res "gateway bound to loopback only" "unchecked (no network address to probe; try with Wi-Fi/mobile data on)" ;;
+  esac
 elif printf '%s\n' "$LADDR" | grep -qvE '^(127\.0\.0\.1|\[::1\]|::1):'; then res "gateway bound to loopback only" "FAIL (listening on: $(echo $LADDR))"
 else res "gateway bound to loopback only" "ok ($(echo $LADDR))"; fi
 

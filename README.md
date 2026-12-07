@@ -3,7 +3,7 @@
 Unofficial Android port of [Hachi](https://github.com/OpenGigantic/hachi) (OpenGigantic), an agent engine whose skills are ObjectGraph (`.og`) files.
 Not affiliated with or endorsed by Open Gigantic.
 
-## Status: Stage 1 complete; Stage 2 code written and CI-tested; **nothing is verified on Android yet.**
+## Status: Stage 1 complete; Stage 2 code written and CI-tested; **engine side verified on one device; the app side is not.**
 
 | Stage | State |
 |---|---|
@@ -11,7 +11,9 @@ Not affiliated with or endorsed by Open Gigantic.
 | 2 Runtime foundation | engine adapters + Kotlin app skeleton built and tested off-device (CI); device spike results and Termux install script pending |
 | 3–7 | not started |
 
-Honest limits: a debug APK builds in CI, but it has never been installed or run on a device, and no feature is marked VERIFIED ON ANDROID. See `FEATURE-PARITY.md`.
+Device-verified so far (Oppo K10, Android 13): Termux install of the core engine, vector-memory stack, and gateway start/auth/self-shutdown through a fake bridge. Not yet verified: the APK itself (never installed), Keystore storage, real agent chat. See `FEATURE-PARITY.md`.
+
+On-device scripts: `termux-install.sh`, `termux_verify.py`, `termux-smoke.sh`, `termux-upstream-tests.sh`. See `FEATURE-PARITY.md`.
 
 ## Design in one paragraph
 Upstream lives untouched in `upstream/hachi` (git submodule, pinned in `UPSTREAM-PIN`). The engine runs in Termux; a native Kotlin app (in `android/`) is the UI/controller and holds secrets in Android Keystore. Details and decisions: `docs/ANDROID-ARCHITECTURE.md`.
