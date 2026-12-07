@@ -52,7 +52,7 @@ Kotlin app ⇄ Hachi **gateway on 127.0.0.1** (FastAPI/SSE already exists upstre
 Do not hardcode. Pinned upstream implementation and Google documentation checked 2026-12-07 (**live key validation on the Android device is still pending**):
 - DeepSeek's official docs describe `GET https://api.deepseek.com/models` as the authoritative list; examples there show ids such as `deepseek-v4-pro` and a flash id (an official example uses `deepseek-flash`, third-party sources show `deepseek-v4-flash`) — **sources disagree**.
 - "V4.1 Flash" appears on third-party hosts (e.g. `DeepSeek-V4.1-Flash` on inference aggregators and Google Model Garden) but I did **not** find it on DeepSeek's own list. Whether a first-party "V4.1 Flash" id exists is unconfirmed.
-- The pinned upstream supports `kind="gemini"`, uses `https://generativelanguage.googleapis.com/v1beta/openai/`, and resolves `GEMINI_API_KEY`; its pinned default is `gemini-2.0-flash`.
+- The pinned upstream supports `kind="gemini"`, uses `https://generativelanguage.googleapis.com/v1beta/openai/`, and resolves `GEMINI_API_KEY`. The Android launcher selects `gemini-3.8-flash` and migrates the retired `gemini-2.0-flash` / `gemini-2.0-flash-lite` IDs on startup. Model availability should be rechecked against Google's live catalogue; real-device chat validation is still pending.
 - Android stores `GEMINI_API_KEY` as the `hachi` keyring entry through the authenticated loopback bridge. The Termux launcher reads it from the Android-backed keyring and converts a fresh Anthropic default config to Gemini without writing the raw key to Termux storage.
 - Verify a real `/models` probe, chat, streaming and tool calls on-device before marking Gemini verified.
 
