@@ -1,29 +1,52 @@
 # Hachi-For-Android
 
-Unofficial Android port of [Hachi](https://github.com/OpenGigantic/hachi) (OpenGigantic), an agent engine whose skills are ObjectGraph (`.og`) files.
-Not affiliated with or endorsed by Open Gigantic.
+Unofficial Android port of [Hachi](https://github.com/OpenGigantic/hachi) (OpenGigantic), an agent engine whose skills are ObjectGraph (`.og`) files. Not affiliated with or endorsed by Open Gigantic.
 
-## Status: Stage 1 complete; Stage 2 code written and CI-tested; **engine side verified on one device; the app side is not.**
+## Current status
 
-| Stage | State |
+**Initial upstream audit and Termux runtime spike are complete. Native Android gateway/chat integration is in progress. The APK has not yet been installed and verified on a physical device.**
+
+| Area | Status |
 |---|---|
-| 1 Upstream audit | done, see `docs/UPSTREAM-AUDIT.md` |
-| 2 Runtime foundation | engine adapters + Kotlin app skeleton built and tested off-device (CI); device spike results and Termux install script pending |
-| 3–7 | not started |
+| Upstream source inventory and desktop baseline | Initial audit complete; final tool/route/security inventory remains |
+| Termux Python runtime | Verified on Oppo K10, Android 13 |
+| Vector-memory native dependencies | SQLite-vec, ONNX Runtime and tokenizers import/tested on Oppo K10; real embedding generation still pending |
+| Python launcher, gateway and app-secret bridge protocol | Engine side smoke-tested on device with a fake bridge |
+| Kotlin Android app and encrypted secret vault | Implemented and CI-tested; real APK/Keystore/Termux launch verification pending |
+| Native chat client | Initial authenticated session, message and history integration implemented; CI and device verification pending |
+| Full Hachi agent feature port | Not started |
 
-Device-verified so far (Oppo K10, Android 13): Termux install of the core engine, vector-memory stack, and gateway start/auth/self-shutdown through a fake bridge. Not yet verified: the APK itself (never installed), Keystore storage, real agent chat. See `FEATURE-PARITY.md`.
+See [FEATURE-PARITY.md](FEATURE-PARITY.md) for per-feature status and [docs/PORTING-ROADMAP.md](docs/PORTING-ROADMAP.md) for stage exit criteria.
 
-On-device scripts: `termux-install.sh`, `termux_verify.py`, `termux-smoke.sh`, `termux-upstream-tests.sh`. See `FEATURE-PARITY.md`.
+## Architecture
 
-## Design in one paragraph
-Upstream lives untouched in `upstream/hachi` (git submodule, pinned in `UPSTREAM-PIN`). The engine runs in Termux; a native Kotlin app (in `android/`) is the UI/controller and holds secrets in Android Keystore. Details and decisions: `docs/ANDROID-ARCHITECTURE.md`.
+Upstream Hachi remains untouched in `upstream/hachi` as a git submodule pinned in `UPSTREAM-PIN`. The Python agent engine runs in Termux. The native Kotlin Android app controls its lifecycle, owns the encrypted secret vault and communicates with the gateway over loopback. Android-specific integrations are implemented as adapters around upstream interfaces.
 
-## Try the device spike (Termux from F-Droid/GitHub)
+Architecture decisions and security notes: [docs/ANDROID-ARCHITECTURE.md](docs/ANDROID-ARCHITECTURE.md).
+
+## Device spike
+
+Install Termux from F-Droid or the official GitHub releases, clone with submodules, then run:
+
 ```bash
-pkg install -y git && git clone --recurse-submodules https://github.com/sukantcodes/Hachi-For-Android
-bash Hachi-For-Android/scripts/android-spike.sh Hachi-For-Android/upstream/hachi
+pkg install -y git
+git clone --recurse-submodules https://github.com/sukantcodes/Hachi-For-Android
+cd Hachi-For-Android
+bash scripts/android-spike.sh "$PWD/upstream/hachi"
 ```
-It writes `~/spike-report.json`; share that file (it contains no secrets).
 
-## Layout
-`upstream/hachi` pinned upstream · `docs/` audit, architecture, roadmap · `FEATURE-PARITY.md` · `scripts/` · `android/` (app, to come) · `.github/workflows/`
+The report is written to `~/spike-report.json` and is designed not to contain secrets.
+
+## Repository layout
+
+- `upstream/hachi` — pinned original Hachi source
+- `port/` — Python Android adapters and tests
+- `android/` — native Kotlin application
+- `contract/` — shared Kotlin/Python bridge contract
+- `scripts/` — Termux installer, smoke tests and verification scripts
+- `docs/` — audit, architecture and roadmap
+- `FEATURE-PARITY.md` — implementation and verification tracker
+
+## Licensing and naming
+
+This is an unofficial community/personal port. Preserve upstream LICENSE, NOTICE and applicable attribution. The repository name does not imply endorsement by Open Gigantic. Review upstream trademark requirements before publishing an app under the Hachi name.
