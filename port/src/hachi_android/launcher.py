@@ -19,6 +19,7 @@ from hachi.core.config import ProviderSettings, load_effective_config, write_glo
 from hachi_android.argv_scrub import scrub_argv
 from hachi_android.bridge_client import BridgeClient, BridgeError
 from hachi_android.keyring_backend import AndroidBridgeKeyring
+from hachi_android.resilience_compat import install_resilience_compatibility_patch
 
 
 ANDROID_GEMINI_DEFAULT_MODEL = "gemini-3.8-flash"
@@ -128,6 +129,7 @@ def main(
 
     keyring.set_keyring(AndroidBridgeKeyring(client))
     try:
+        install_resilience_compatibility_patch()
         configure_gemini_default()
     except Exception as exc:
         print(f"provider setup error: {exc}", file=sys.stderr)

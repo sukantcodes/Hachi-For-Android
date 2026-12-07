@@ -214,7 +214,12 @@ class MainActivity : Activity() {
                 }
             } catch (e: Exception) {
                 handler.post {
-                    transcript.text = "Could not restore this conversation: ${e.message ?: "gateway error"}\nStart a new conversation if this session no longer exists."
+                    if (e is GatewayException && e.statusCode == 404) {
+                        preferences.edit().remove(KEY_SESSION_ID).apply()
+                        transcript.text = "The saved conversation no longer exists on the engine. A fresh conversation will be created when you send your next message."
+                    } else {
+                        transcript.text = "Could not restore this conversation: ${e.message ?: "gateway error"}"
+                    }
                     historyLoaded = true
                     historyLoading = false
                 }
@@ -236,11 +241,20 @@ class MainActivity : Activity() {
         io.execute {
             try {
                 var sessionId = preferences.getString(KEY_SESSION_ID, null)
-                if (sessionId.isNullOrBlank()) {
+                    ?.takeIf { it.isNotBlank() }
+                    ?: GatewayClient.createSession(GATEWAY_URL, token).also {
+                        preferences.edit().putString(KEY_SESSION_ID, it).apply()
+                    }
+                val answer = try {
+                    GatewayClient.sendMessage(GATEWAY_URL, token, sessionId, text)
+                } catch (e: GatewayException) {
+                    if (e.statusCode != 404) throw e
+                    // The engine may have restarted and discarded its in-memory session.
+                    // Replace only the stale session ID; keep the user's message and key.
                     sessionId = GatewayClient.createSession(GATEWAY_URL, token)
                     preferences.edit().putString(KEY_SESSION_ID, sessionId).apply()
+                    GatewayClient.sendMessage(GATEWAY_URL, token, sessionId, text)
                 }
-                val answer = GatewayClient.sendMessage(GATEWAY_URL, token, sessionId, text)
                 handler.post {
                     replaceWorkingReply(answer.ifBlank { "(Hachi returned an empty response.)" })
                     historyLoaded = true
