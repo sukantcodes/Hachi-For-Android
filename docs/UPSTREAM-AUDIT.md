@@ -73,3 +73,11 @@ All sampled failures (voice, skill-pack URL install, scheduler webhook, provider
 - Boot-time enumeration of dynamic tools.
 - Run the 35 `.og` skills / `qa/` suite and `frontend` tests.
 - Read ADRs 0001–0009, `docs/architecture/README.md`, `core/AGENTS.md`.
+
+## 7. Device spike #1 (2026-12-07, Oppo K10 CPH2373, aarch64, Android 13/SDK 33, Termux Python 3.14.10, Rust 1.100.1, 5.6 GB RAM)
+Real results (from `spike-report.json`):
+- **pip OK:** starlette, python-multipart, uvicorn, httpx, platformdirs, tomlkit, rich, textual, tzdata, numpy, cryptography 51.0.1, Pillow, keyring, playwright (pip install only, not run). `fts5` OK. `hachi` imports (editable, no deps).
+- **pip FAIL:** pydantic, fastapi, anthropic, typer, tokenizers, onnxruntime, sqlite-vec. Rust builds failed with maturin: *"Failed to determine Android API level. Please set ANDROID_API_LEVEL"* (an environment variable, not a real incompatibility). The cause of the `typer` failure is not yet identified.
+- **Not Rust-related:** sqlite-vec, onnxruntime and tokenizers belong to upstream's optional `memory` extra (core deps are: pydantic, fastapi, starlette, python-multipart, uvicorn[standard], anthropic, httpx, platformdirs, keyring, cryptography, tomlkit, typer, rich, textual, Pillow, tzdata).
+- **Package sources found (from the termux-packages and TUR repos on GitHub, not yet installed on device):** Termux `onnxruntime` (recipe builds Python bindings), TUR `python-tokenizers` 0.23.3. No prebuilt pydantic-core. sqlite-vec publishes an official `loadable-android-aarch64` binary (v0.1.9, verified here as AArch64 ELF linking bionic libc/libm/libdl).
+- Phone RAM was ~4 GB used / 112 MB free during the spike; Rust builds use `CARGO_BUILD_JOBS=2` and LTO off in the installer.

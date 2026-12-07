@@ -1,0 +1,13 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sqlite-vec-android-shim"
+version = "0.1.9"
+description = "Provides the `sqlite_vec` module on Termux using the official sqlite-vec Android aarch64 binary (PyPI ships no Android wheel)."
+requires-python = ">=3.11"
+license = "Apache-2.0 OR MIT"
+
+[tool.hatch.build.targets.wheel]
+packages = ["sqlite_vec"]

@@ -15,7 +15,7 @@ Upstream commit: `6a15255f`. Desktop baseline: 4636 pass / 37 fail (DNS, sandbox
 | 7 | Skill install/remove/update/validate/versions | `core/skills`, `cli` | TBD | NOT STARTED | — | |
 | 8 | Sub-agents / delegation | `tools/delegation_tools.py` | TBD | NOT STARTED | — | |
 | 9 | Persistent memory (SQLite + .og files) | `core/memory` | TBD | NOT STARTED | — | |
-| 10 | Vector search (sqlite-vec + ONNX) | `_vectors.py`, `_embeddings.py` | TBD | NOT STARTED | — | HIGH RISK; fallback fts5_only is upstream-supported |
+| 10 | Vector search (sqlite-vec + ONNX) | `_vectors.py`, `_embeddings.py` | `sqlite_vec` shim + official Android aarch64 binary (sha256-pinned); `onnxruntime` from Termux pkg; `tokenizers` from TUR | IN PROGRESS | Desktop: shim passes 2 own tests + upstream's 14 vector/memory tests. Device: spike showed PyPI has no Android wheels; Termux/TUR packages and `enable_load_extension` NOT yet confirmed on device. | Optional extra upstream; falls back to keyword search if unavailable. `onnxruntime` Termux pkg exposing a Python module is unconfirmed. |
 | 11 | Knowledge graph | `_graph.py`, `_graph_recall.py` | TBD | NOT STARTED | — | Verify it is still wired upstream |
 | 12 | ChromaDB | **removed upstream (ADR-0010)** | n/a | n/a | — | Not ported; upstream decision |
 | 13 | Provider abstraction (Anthropic, OpenAI-compat) | `core/providers` | TBD | NOT STARTED | — | |
