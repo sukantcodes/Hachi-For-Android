@@ -91,7 +91,15 @@ object GatewayClient {
             val payload = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (code !in 200..299) {
                 val detail = try {
-                    JSONObject(payload).optString("detail").ifBlank { JSONObject(payload).optString("message") }
+                    val error = JSONObject(payload)
+                    val message = error.optString("message").ifBlank { error.optString("detail") }
+                    val errorCode = error.optString("code")
+                    val correlationId = error.optJSONObject("details")?.optString("correlation_id").orEmpty()
+                    buildList {
+                        if (errorCode.isNotBlank()) add(errorCode)
+                        if (message.isNotBlank()) add(message)
+                        if (correlationId.isNotBlank()) add("Reference: $correlationId")
+                    }.joinToString(" — ")
                 } catch (_: Exception) { "" }
                 throw GatewayException(code, detail.ifBlank { "Hachi gateway returned HTTP $code" })
             }
