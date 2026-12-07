@@ -1,6 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Wrapper the Android app invokes through Termux RUN_COMMAND. Activates the port venv and execs the launcher.
 set -eu
+umask 077
 ROOT="${HACHI_ANDROID_ROOT:-$HOME/Hachi-For-Android}"
+LOG_DIR="$HOME/.hachi-android"
+LOG_FILE="$LOG_DIR/engine.log"
+mkdir -p "$LOG_DIR"
+chmod 700 "$LOG_DIR"
+# Keep a bounded private log so gateway correlation IDs can be traced without exposing
+# logs through the Android UI. Never enable shell tracing here: launch args contain a token.
+if [ -f "$LOG_FILE" ] && [ "$(wc -c < "$LOG_FILE")" -gt 2097152 ]; then
+  mv -f "$LOG_FILE" "$LOG_FILE.1"
+fi
+exec >>"$LOG_FILE" 2>&1
+printf '\n===== Hachi Android engine start %s =====\n' "$(date -Iseconds)"
 . "${HACHI_ANDROID_VENV:-$HOME/hachi-venv}/bin/activate"
 exec python -m hachi_android.launcher "$@"
