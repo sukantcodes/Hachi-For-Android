@@ -28,6 +28,10 @@
             </intent-filter>
         </activity>
 
+        <receiver
+            android:name=".TermuxResultReceiver"
+            android:exported="false" />
+
         <service
             android:name=".EngineService"
             android:exported="false"

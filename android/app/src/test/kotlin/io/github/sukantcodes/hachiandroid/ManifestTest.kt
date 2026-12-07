@@ -26,4 +26,9 @@ class ManifestTest {
     @Test fun appDoesNotAllowBackupOfKeystoreBoundData() {
         assertTrue(manifest.contains("android:allowBackup=\"false\""))
     }
+
+    @Test fun termuxResultReceiverRegisteredAndNotExported() {
+        assertTrue(manifest.contains("android:name=\".TermuxResultReceiver\""))
+        assertTrue(Regex("TermuxResultReceiver\"\\s+android:exported=\"false\"").containsMatchIn(manifest))
+    }
 }

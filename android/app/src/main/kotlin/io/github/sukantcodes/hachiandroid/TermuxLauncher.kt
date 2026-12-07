@@ -1,8 +1,10 @@
 package io.github.sukantcodes.hachiandroid
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 
 sealed class LaunchResult {
     object Sent : LaunchResult()
@@ -40,6 +42,13 @@ object TermuxLauncher {
             putExtra("com.termux.RUN_COMMAND_ARGUMENTS", buildArguments(bridgeUrl, bridgeToken))
             putExtra("com.termux.RUN_COMMAND_WORKDIR", HOME)
             putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
+            // Termux calls this when the command ends, with stdout/stderr/exitCode; shown in the app for diagnosis.
+            val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+            val cb = Intent(ctx, TermuxResultReceiver::class.java)
+            putExtra(
+                "com.termux.RUN_COMMAND_PENDING_INTENT",
+                PendingIntent.getBroadcast(ctx, 0, cb, PendingIntent.FLAG_UPDATE_CURRENT or mutable),
+            )
         }
         return try {
             ctx.startForegroundService(intent)

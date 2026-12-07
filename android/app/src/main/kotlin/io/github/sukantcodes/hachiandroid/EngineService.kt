@@ -57,6 +57,7 @@ class EngineService : Service() {
 
     private fun startEngine() {
         running = true
+        EngineState.begin()
         EngineState.set(Phase.STARTING, "Starting secret bridge")
         worker = Thread({ runEngine() }, "engine-supervisor").also { it.start() }
     }
@@ -81,13 +82,21 @@ class EngineService : Service() {
 
             val base = "http://127.0.0.1:$GATEWAY_PORT"
             val deadline = System.currentTimeMillis() + START_TIMEOUT_MS
+            var probes = 0
+            var alive = false
             while (running && System.currentTimeMillis() < deadline) {
-                if (GatewayClient.health(base).alive) break
+                val h = GatewayClient.health(base)
+                probes++
+                EngineState.probe("health probe #$probes: ${h.detail}")
+                EngineState.set(Phase.STARTING, "Waiting for the engine to answer on port $GATEWAY_PORT")
+                if (h.alive) { alive = true; break }
+                if (EngineState.termuxFailed) return fail("Termux command ended with an error: ${EngineState.termuxReport}")
                 Thread.sleep(1000)
             }
             if (!running) return
-            if (!GatewayClient.health(base).alive) {
-                return fail("Engine did not become healthy in ${START_TIMEOUT_MS / 1000}s (check Termux setup and allow-external-apps)")
+            if (!alive) {
+                val extra = if (EngineState.termuxReport.isNotEmpty()) " Termux said: ${EngineState.termuxReport}" else " Termux reported nothing (check allow-external-apps and the launcher path)."
+                return fail("Engine did not become healthy in ${START_TIMEOUT_MS / 1000}s.$extra")
             }
             EngineState.set(Phase.RUNNING, "Gateway healthy on 127.0.0.1:$GATEWAY_PORT")
 

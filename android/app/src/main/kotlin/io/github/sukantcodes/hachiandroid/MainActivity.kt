@@ -78,6 +78,11 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) sb.appendLine("Notifications permission: ${granted(Manifest.permission.POST_NOTIFICATIONS)}")
         sb.appendLine()
         sb.appendLine("Engine: ${EngineState.phase} ${EngineState.message}")
+        if (EngineState.startedAtMs > 0 && (EngineState.phase == Phase.STARTING || EngineState.phase == Phase.RUNNING)) {
+            sb.appendLine("Elapsed: ${(System.currentTimeMillis() - EngineState.startedAtMs) / 1000}s")
+        }
+        if (EngineState.probeDetail.isNotEmpty()) sb.appendLine(EngineState.probeDetail)
+        if (EngineState.termuxReport.isNotEmpty()) sb.appendLine("Termux result: ${EngineState.termuxReport}")
         if (!termux || !granted(RUN_COMMAND)) {
             sb.appendLine()
             sb.appendLine("Setup: install Termux (F-Droid/GitHub), then in Termux run:")
