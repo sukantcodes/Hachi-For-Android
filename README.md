@@ -13,7 +13,7 @@ Unofficial Android port of [Hachi](https://github.com/OpenGigantic/hachi) (OpenG
 | Vector-memory native dependencies | SQLite-vec, ONNX Runtime and tokenizers import/tested on Oppo K10; real embedding generation still pending |
 | Python launcher, gateway and app-secret bridge protocol | Engine side smoke-tested on device with a fake bridge |
 | Kotlin Android app and encrypted secret vault | Implemented and CI-tested; real APK/Keystore/Termux launch verification pending |
-| Native chat client | Initial authenticated session/message/history integration; Google AI Studio Gemini key setup now uses Android Keystore-backed storage; provider startup and physical-device Gemini chat verification pending |
+| Native chat client | Initial authenticated session/message/history integration; Google AI Studio Gemini key setup uses Android Keystore-backed storage; launcher now selects `gemini-3.8-flash` and migrates retired 2.0 model IDs; physical-device Gemini chat verification pending |
 | Full Hachi agent feature port | Not started |
 
 See [FEATURE-PARITY.md](FEATURE-PARITY.md) for per-feature status and [docs/PORTING-ROADMAP.md](docs/PORTING-ROADMAP.md) for stage exit criteria.
