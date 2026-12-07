@@ -13,7 +13,7 @@ cleanup(){ kill "${BPID:-}" "${EPID:-}" 2>/dev/null; rm -rf "$W"; }; trap cleanu
 TOKEN="smoke-$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 
 # Dummy provider key lives ONLY in the fake bridge (never in env/disk): proves the vault->bridge path.
-python "$ROOT/port/dev_bridge.py" "$W/bridge.json" "$TOKEN" "$PORT" "ANTHROPIC_API_KEY=sk-ant-smoke-dummy" & BPID=$!
+python "$ROOT/port/dev_bridge.py" "$W/bridge.json" "$TOKEN" "$PORT" "GEMINI_API_KEY=gemini-smoke-dummy" & BPID=$!
 for _ in $(seq 1 50); do [ -s "$W/bridge.json" ] && break; sleep 0.2; done
 [ -s "$W/bridge.json" ] || { res "fake bridge starts" FAIL; exit 1; }
 URL="$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['url'])" "$W/bridge.json")"
