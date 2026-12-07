@@ -48,11 +48,13 @@ Kotlin app ⇄ Hachi **gateway on 127.0.0.1** (FastAPI/SSE already exists upstre
 | OAuth redirect | custom-tab + app link | |
 | web UI | WebView on loopback of built `frontend/`, plus native screens | |
 
-## 5. Model provider (DeepSeek)
-Do not hardcode. Findings from public docs/sources (checked 2026-12-07, **not tested with a key**):
+## 5. Model provider (Google Gemini default)
+Do not hardcode. Pinned upstream implementation and Google documentation checked 2026-12-07 (**live key validation on the Android device is still pending**):
 - DeepSeek's official docs describe `GET https://api.deepseek.com/models` as the authoritative list; examples there show ids such as `deepseek-v4-pro` and a flash id (an official example uses `deepseek-flash`, third-party sources show `deepseek-v4-flash`) — **sources disagree**.
 - "V4.1 Flash" appears on third-party hosts (e.g. `DeepSeek-V4.1-Flash` on inference aggregators and Google Model Garden) but I did **not** find it on DeepSeek's own list. Whether a first-party "V4.1 Flash" id exists is unconfirmed.
-- Plan: connection-test button calls `/models` with the user's key and lets the user pick the id; ship defaults as editable, unverified. Upstream already has a DeepSeek preset via its OpenAI-compatible provider; add a registry entry only after a live test of streaming + tool calls.
+- The pinned upstream supports `kind="gemini"`, uses `https://generativelanguage.googleapis.com/v1beta/openai/`, and resolves `GEMINI_API_KEY`; its pinned default is `gemini-2.0-flash`.
+- Android stores `GEMINI_API_KEY` as the `hachi` keyring entry through the authenticated loopback bridge. The Termux launcher reads it from the Android-backed keyring and converts a fresh Anthropic default config to Gemini without writing the raw key to Termux storage.
+- Verify a real `/models` probe, chat, streaming and tool calls on-device before marking Gemini verified.
 
 ## 6. Security on Android
 Reuse upstream PermissionGate tiers; add Android permission mapping; user approval UI for sensitive tiers; audit log viewer; no accessibility-service-based device control and no hidden background actions. Skill install keeps upstream archive-safety and lint checks. Be explicit in docs that the python sandbox tool is process isolation only (upstream's own warning).
