@@ -151,13 +151,17 @@ def test_configure_gemini_default_uses_android_keyring(monkeypatch):
     assert written == [config]
 
 
-def test_configure_gemini_default_migrates_retired_model(monkeypatch):
+@pytest.mark.parametrize(
+    "old_model",
+    ["gemini-2.0-flash", "gemini-2.0-flash-lite", "claude-haiku-4-5"],
+)
+def test_configure_gemini_default_migrates_legacy_model_without_losing_key_ref(monkeypatch, old_model):
     from types import SimpleNamespace
 
     monkeypatch.setattr(keyring, "get_password", lambda *_: "test-gemini-key")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     config = SimpleNamespace(provider=SimpleNamespace(
-        kind="gemini", model="gemini-2.0-flash",
+        kind="gemini", model=old_model,
         api_key_ref="GEMINI_API_KEY", api_key_env="GEMINI_API_KEY",
     ))
     written = []
@@ -168,6 +172,8 @@ def test_configure_gemini_default_migrates_retired_model(monkeypatch):
 
     assert config.provider.kind == "gemini"
     assert config.provider.model == launcher.ANDROID_GEMINI_DEFAULT_MODEL
+    assert config.provider.api_key_ref == "GEMINI_API_KEY"
+    assert config.provider.api_key_env == "GEMINI_API_KEY"
     assert written == [config]
 
 

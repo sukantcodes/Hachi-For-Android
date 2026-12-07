@@ -51,9 +51,13 @@ def configure_gemini_default() -> None:
             api_key_env="GEMINI_API_KEY",
         )
         changed = True
-    elif config.provider.kind == "gemini" and config.provider.model in _RETIRED_GEMINI_MODELS:
-        # Migrate the model previously written by early Android builds. Keep
-        # the provider kind and credential reference; only replace retired ID.
+    elif config.provider.kind == "gemini" and (
+        config.provider.model in _RETIRED_GEMINI_MODELS
+        or config.provider.model == "claude-haiku-4-5"
+    ):
+        # Migrate retired Gemini IDs and Hachi's generic Anthropic default.
+        # Upstream maps the latter to the retired gemini-2.0-flash fallback.
+        # Keep the provider kind and credential reference; only replace model ID.
         config.provider.model = ANDROID_GEMINI_DEFAULT_MODEL
         config.provider.api_key_ref = config.provider.api_key_ref or "GEMINI_API_KEY"
         config.provider.api_key_env = config.provider.api_key_env or "GEMINI_API_KEY"
