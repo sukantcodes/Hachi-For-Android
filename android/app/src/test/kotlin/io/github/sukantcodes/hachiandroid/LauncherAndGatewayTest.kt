@@ -120,8 +120,6 @@ class LauncherAndGatewayTest {
         }
     }
 
-}
-
 
     @Test
     fun gatewayExceptionRetainsHttpStatusForSessionRecovery() {
@@ -130,3 +128,5 @@ class LauncherAndGatewayTest {
         assertEquals(404, missing.statusCode)
         assertEquals(503, unavailable.statusCode)
     }
+
+}
