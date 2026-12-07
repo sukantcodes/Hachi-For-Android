@@ -35,4 +35,58 @@ class LauncherAndGatewayTest {
             bad.stop()
         }
     }
+
+    private class ApiServer : NanoHTTPD("127.0.0.1", 0) {
+        @Volatile var authOk = false
+        @Volatile var receivedPrompt = ""
+        override fun serve(session: IHTTPSession): Response {
+            authOk = session.headers["authorization"] == "Bearer test-gateway-token"
+            return when {
+                session.method == Method.POST && session.uri == "/sessions" -> {
+                    val body = HashMap<String, String>()
+                    session.parseBody(body)
+                    val request = org.json.JSONObject(body["postData"] ?: "{}")
+                    newFixedLengthResponse(
+                        Response.Status.OK,
+                        "application/json",
+                        org.json.JSONObject().put("accepted", true).put("session_id", "session-123")
+                            .put("protocol_version", "1.0").put("server_capabilities", org.json.JSONArray()).toString(),
+                    )
+                }
+                session.method == Method.POST && session.uri == "/sessions/session-123/messages" -> {
+                    val body = HashMap<String, String>()
+                    session.parseBody(body)
+                    receivedPrompt = org.json.JSONObject(body["postData"] ?: "{}").optString("prompt")
+                    newFixedLengthResponse(Response.Status.OK, "application/json", """{"response":"Agent reply"}""")
+                }
+                session.method == Method.GET && session.uri == "/sessions/session-123/messages?limit=200" ->
+                    newFixedLengthResponse(
+                        Response.Status.OK,
+                        "application/json",
+                        """{"session_id":"session-123","messages":[{"role":"user","content":"Hi"},{"role":"assistant","content":"Hello","timestamp":"now"}]}""",
+                    )
+                else -> newFixedLengthResponse(Response.Status.NOT_FOUND, "application/json", """{"detail":"not found"}""")
+            }
+        }
+    }
+
+    @Test fun authenticatedSessionChatAndHistoryUseUpstreamGatewayContract() {
+        val server = ApiServer().also { it.start(2000, false) }
+        val base = "http://127.0.0.1:${server.listeningPort}"
+        try {
+            val sessionId = GatewayClient.createSession(base, "test-gateway-token")
+            assertEquals("session-123", sessionId)
+            val answer = GatewayClient.sendMessage(base, "test-gateway-token", sessionId, "Do the task")
+            assertEquals("Agent reply", answer)
+            assertEquals("Do the task", server.receivedPrompt)
+            val history = GatewayClient.getMessages(base, "test-gateway-token", sessionId)
+            assertEquals(2, history.size)
+            assertEquals("user", history[0].role)
+            assertEquals("Hello", history[1].content)
+            assertTrue(server.authOk)
+        } finally {
+            server.stop()
+        }
+    }
+
 }
