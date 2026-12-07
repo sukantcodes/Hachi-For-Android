@@ -90,4 +90,34 @@ class LauncherAndGatewayTest {
         }
     }
 
+
+    private class ErrorServer : NanoHTTPD("127.0.0.1", 0) {
+        override fun serve(session: IHTTPSession): Response = newFixedLengthResponse(
+            Response.Status.INTERNAL_ERROR,
+            "application/json",
+            """{"code":"internal_error","message":"An unexpected error occurred.","details":{"correlation_id":"diag-123"}}""",
+        )
+    }
+
+    @Test fun gatewayErrorsExposeSafeCorrelationReference() {
+        val server = ErrorServer().also { it.start(2000, false) }
+        try {
+            try {
+                GatewayClient.sendMessage(
+                    "http://127.0.0.1:${server.listeningPort}",
+                    "test-gateway-token",
+                    "session-123",
+                    "Hi",
+                )
+                throw AssertionError("Expected GatewayException")
+            } catch (e: GatewayException) {
+                assertEquals(500, e.statusCode)
+                assertTrue(e.message.orEmpty().contains("internal_error"))
+                assertTrue(e.message.orEmpty().contains("diag-123"))
+            }
+        } finally {
+            server.stop()
+        }
+    }
+
 }
