@@ -23,6 +23,8 @@ class MainActivity : Activity() {
     private lateinit var transcript: TextView
     private lateinit var prompt: EditText
     private lateinit var sendButton: Button
+    private lateinit var geminiKeyInput: EditText
+    private lateinit var providerStatus: TextView
     private val handler = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
     @Volatile private var historyLoading = false
@@ -57,12 +59,33 @@ class MainActivity : Activity() {
             maxLines = 5
         }
         sendButton = button("Send") { sendMessage() }.apply { isEnabled = false }
+        geminiKeyInput = EditText(this).apply {
+            hint = "Google AI Studio API key"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            singleLine = true
+        }
+        providerStatus = TextView(this).apply {
+            textSize = 13f
+            text = if (hasGeminiKey()) "Gemini key: saved securely on this device" else "Gemini key: not configured"
+        }
 
         root.addView(TextView(this).apply {
             text = "Hachi for Android (unofficial port)"
             textSize = 20f
         })
         root.addView(status)
+        root.addView(TextView(this).apply {
+            text = "AI provider setup"
+            textSize = 18f
+            setPadding(0, pad, 0, pad / 2)
+        })
+        root.addView(TextView(this).apply {
+            text = "Google AI Studio · Gemini (default). Your key is encrypted with Android Keystore and is never sent to this app's server."
+            textSize = 13f
+        })
+        root.addView(geminiKeyInput)
+        root.addView(button("Save Gemini API key") { saveGeminiKey() })
+        root.addView(providerStatus)
         root.addView(button("Grant permissions") { requestNeededPermissions() })
         root.addView(button("Start engine") { start() })
         root.addView(button("Stop engine") {
@@ -111,6 +134,32 @@ class MainActivity : Activity() {
     }
 
     private fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+
+    private fun secretStore() = EncryptedSecretStore(
+        java.io.File(filesDir, "secrets.json"),
+        AesGcmCipher { KeystoreKey.get() },
+    )
+
+    private fun hasGeminiKey(): Boolean = try {
+        !secretStore().get("hachi", "GEMINI_API_KEY").isNullOrBlank()
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun saveGeminiKey() {
+        val key = geminiKeyInput.text.toString().trim()
+        if (key.isEmpty()) {
+            providerStatus.text = "Enter your Google AI Studio API key first."
+            return
+        }
+        try {
+            secretStore().set("hachi", "GEMINI_API_KEY", key)
+            geminiKeyInput.setText("")
+            providerStatus.text = "Gemini key saved securely. Stop the engine if running, then tap Start engine."
+        } catch (e: Exception) {
+            providerStatus.text = "Could not save the key: ${e.message ?: "secure storage error"}"
+        }
+    }
 
     private fun requestNeededPermissions() {
         val wanted = mutableListOf(RUN_COMMAND)
