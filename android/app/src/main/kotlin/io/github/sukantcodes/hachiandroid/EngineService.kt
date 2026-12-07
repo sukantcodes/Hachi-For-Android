@@ -115,7 +115,10 @@ class EngineService : Service() {
     }
 
     private fun fail(msg: String) {
+        running = false
         EngineState.setGatewayToken(null)
+        server?.stop() // do not leave the app-side bridge or Termux watchdog orphaned
+        server = null
         EngineState.set(Phase.ERROR, msg)
     }
 
