@@ -36,7 +36,7 @@ for p in python rust clang make binutils libffi openssl git curl python-numpy py
   if pkg install -y "$p" >>"$LOG" 2>&1; then say "  ok   $p"; else say "  FAIL $p"; fi
 done
 # Optional vector-memory packages. Failures here only reduce memory to keyword search.
-if pkg install -y onnxruntime >>"$LOG" 2>&1; then say "  ok   onnxruntime (Termux package)"; else say "  FAIL onnxruntime (optional)"; fi
+if pkg install -y python-onnxruntime >>"$LOG" 2>&1; then say "  ok   python-onnxruntime (Termux package: C++ lib + Python bindings)"; else say "  FAIL python-onnxruntime (optional)"; fi
 if pkg install -y tur-repo >>"$LOG" 2>&1; then
   pkg update -y >>"$LOG" 2>&1
   if pkg install -y python-tokenizers >>"$LOG" 2>&1; then say "  ok   python-tokenizers (TUR)"; else say "  FAIL python-tokenizers (optional)"; fi

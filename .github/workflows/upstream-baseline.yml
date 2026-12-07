@@ -35,6 +35,11 @@ jobs:
         run: |
           REAL=$(uv run python -c "import sqlite_vec;print(sqlite_vec.loadable_path())")
           PYTHONPATH=../../port/shims/sqlite_vec_android HACHI_SQLITE_VEC_PATH=$REAL uv run python ../../scripts/termux_verify.py
+      - name: Engine smoke test (fake bridge + launcher + real upstream gateway)
+        run: |
+          VENV="$PWD/upstream/hachi/.venv" SMOKE_REPORT=/tmp/smoke.txt bash scripts/termux-smoke.sh
+          cat /tmp/smoke.txt
+          ! grep -q FAIL /tmp/smoke.txt
       - name: Upstream vector-memory tests against the shim
         working-directory: upstream/hachi
         run: |
@@ -44,7 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: bash -n scripts/android-spike.sh && bash -n scripts/hachi-android && bash -n scripts/termux-install.sh
+      - run: bash -n scripts/android-spike.sh && bash -n scripts/hachi-android && bash -n scripts/termux-install.sh && bash -n scripts/termux-smoke.sh
   android-build:
     runs-on: ubuntu-latest
     steps:
