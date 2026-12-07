@@ -13,7 +13,7 @@ Unofficial Android port of [Hachi](https://github.com/OpenGigantic/hachi) (OpenG
 | Vector-memory native dependencies | SQLite-vec, ONNX Runtime and tokenizers import/tested on Oppo K10; real embedding generation still pending |
 | Python launcher, gateway and app-secret bridge protocol | Engine side smoke-tested on device with a fake bridge |
 | Kotlin Android app and encrypted secret vault | Implemented and CI-tested; real APK/Keystore/Termux launch verification pending |
-| Native chat client | Initial authenticated session, message and history integration implemented; CI and device verification pending |
+| Native chat client | Initial authenticated session, message and history integration implemented; JVM tests and debug APK build pass in CI; device verification pending |
 | Full Hachi agent feature port | Not started |
 
 See [FEATURE-PARITY.md](FEATURE-PARITY.md) for per-feature status and [docs/PORTING-ROADMAP.md](docs/PORTING-ROADMAP.md) for stage exit criteria.
