@@ -120,4 +120,13 @@ class LauncherAndGatewayTest {
         }
     }
 
+
+    @Test
+    fun gatewayExceptionRetainsHttpStatusForSessionRecovery() {
+        val missing = GatewayException(404, "session not found")
+        val unavailable = GatewayException(503, "provider unavailable")
+        assertEquals(404, missing.statusCode)
+        assertEquals(503, unavailable.statusCode)
+    }
+
 }

@@ -19,6 +19,7 @@ from hachi.core.config import ProviderSettings, load_effective_config, write_glo
 from hachi_android.argv_scrub import scrub_argv
 from hachi_android.bridge_client import BridgeClient, BridgeError
 from hachi_android.keyring_backend import AndroidBridgeKeyring
+from hachi_android.resilience_compat import install_resilience_compatibility_patch
 
 
 ANDROID_GEMINI_DEFAULT_MODEL = "gemini-3.8-flash"
@@ -51,9 +52,13 @@ def configure_gemini_default() -> None:
             api_key_env="GEMINI_API_KEY",
         )
         changed = True
-    elif config.provider.kind == "gemini" and config.provider.model in _RETIRED_GEMINI_MODELS:
-        # Migrate the model previously written by early Android builds. Keep
-        # the provider kind and credential reference; only replace retired ID.
+    elif config.provider.kind == "gemini" and (
+        config.provider.model in _RETIRED_GEMINI_MODELS
+        or config.provider.model == "claude-haiku-4-5"
+    ):
+        # Migrate retired Gemini IDs and Hachi's generic Anthropic default.
+        # Upstream maps the latter to the retired gemini-2.0-flash fallback.
+        # Keep the provider kind and credential reference; only replace model ID.
         config.provider.model = ANDROID_GEMINI_DEFAULT_MODEL
         config.provider.api_key_ref = config.provider.api_key_ref or "GEMINI_API_KEY"
         config.provider.api_key_env = config.provider.api_key_env or "GEMINI_API_KEY"
@@ -124,6 +129,7 @@ def main(
 
     keyring.set_keyring(AndroidBridgeKeyring(client))
     try:
+        install_resilience_compatibility_patch()
         configure_gemini_default()
     except Exception as exc:
         print(f"provider setup error: {exc}", file=sys.stderr)
